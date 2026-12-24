@@ -59,7 +59,7 @@ def build():
         return im
     cache={(k,i):eye(k,i/6) for k in (0,1) for i in range(7)}
     def draw(img,cl=0,cr=0):
-        img.paste(base,(0,OY-80),base)
+        img.paste(base,(0,OY-80),base); t=base.crop((0,CH-1,W,CH)).resize((W,80)); img.paste(t,(0,H-80),t)
         for k,c in ((0,cl),(1,cr)):
             e=cache[k,int(round(max(0,min(1,c))*6))]; ex,ey=EYES[k]
             img.paste(e,(ex-e.width//2,ey-80-e.height//2),e)
