@@ -75,19 +75,19 @@ def build(body=True):
             spot=np.clip((1-q)*3,0,1)
             al=np.maximum(al,spot*.5); col=np.where(spot[...,None]>0,col*.4+np.clip(1-q,0,1)[...,None]*190,col)
         refl.append(Image.fromarray(np.dstack([col.clip(0,255),al*hm*255]).astype(np.uint8),'RGBA'))
-    def draw(img,cl=0,cr=0,t=0,age=9,level=0,fast=False,beat=.625):
+    def draw(img,cl=0,cr=0,t=0,age=9,level=0,fast=False,beat=.625,face=True):
         lay=base.copy(); lay.alpha_composite(refl[int(t*12)%24])
-        for k,c in ((0,cl),(1,cr)):
+        for k,c in (((0,cl),(1,cr)) if face else ()):
             e=cache[k,int(round(max(0,min(1,c))*6)),fast]; ex,ey=EYES[k]
             lay.alpha_composite(e,(ex-e.width//2,ey-OY-e.height//2))
         d=ImageDraw.Draw(lay)
-        for i in range(9):   # equaliser mouth
+        for i in (range(9) if face else ()):   # equaliser mouth
             f=1-abs(i-4)/6
             hgt=7+46*level*f*(.65+.35*math.sin(t*19+i*1.9))
             x=CX+(i-4)*24; y=1738-OY; col=tuple(int(a_+(b_-a_)*i/8) for a_,b_ in zip(L,R))
             d.rounded_rectangle([x-7,y-hgt/2,x+7,y+hgt/2],7,fill=col+(60,))
             d.rounded_rectangle([x-5,y-hgt/2+2,x+5,y+hgt/2-2],5,fill=col+(255,))
-        bob=int(round(8*math.sin(math.pi*((t/beat)%1))))
+        bob=int(round(8*math.sin(math.pi*((t/beat)%1)))) if face else 0
         sq=math.sin(min(1,age/.22)*math.pi)*(1 if age<.22 else 0)
         ww,hh=int(W*(1+.035*sq)),int(CH*(1-.05*sq))
         top=OY-80-bob+(CH-hh)

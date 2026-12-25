@@ -32,12 +32,56 @@ def lift(k,t):
         elif 0<d<=.05: v=1
         elif .05<d<.24: v=max(v,.5+.5*math.cos(math.pi*(d-.05)/.19))
     return v
+def cute(lay,t):
+    S=2; ox,oy=270,1430; w,h=540,340
+    im=Image.new('RGBA',(w*S,h*S)); d=ImageDraw.Draw(im)
+    def P(x,y,rx,ry): return [(x-ox-rx)*S,(y-oy-ry)*S,(x-ox+rx)*S,(y-oy+ry)*S]
+    # pupils glance toward whichever ball lands next
+    num=den=0.0
+    for k,sx in (('r',1),('l',-1)):
+        for h_ in VH[k]:
+            dt=h_-t
+            if -.3<dt<.9:
+                wgt=math.exp(-((dt-.2)/.22)**2); num+=sx*wgt; den+=wgt
+    look=num/(den+.25)
+    mood=next((m for a_,b_,m in ((4.4,5.0,'curious'),(7.5,8.4,'side'),(10.6,11.8,'cross'),(13.1,14.3,'stars'),
+          (15.0,15.9,'wow'),(17.5,18.8,'dizzy'),(19.1,19.7,'joy')) if a_<=t<b_),'normal')
+    for k,ex in ((0,392),(1,688)):
+        col=(L,R)[k]; ey=1545; rx=ry=66; px=look*24; py=-6; pr=34; sx=1 if k==0 else -1
+        if mood=='joy':
+            pts=[((ex-ox+62*u)*S,(ey-oy-18+42*u*u)*S) for u in np.linspace(-1,1,30)]
+            d.line(pts,fill=col+(255,),width=22*S,joint='curve'); continue
+        if mood=='curious': ry=rx=78 if k==1 else 50; pr=38 if k==1 else 24; py=-18
+        if mood=='side': ry=44; px=34*math.sin(min(1,(t-7.5)/.2)*math.pi/2)*(1 if t<7.95 else -1); py=8; pr=28
+        if mood=='cross': px=sx*30; py=8
+        if mood=='wow': rx=ry=76; pr=15; px=py=0
+        d.ellipse(P(ex,ey,rx+9,ry+9),fill=col+(70,))
+        d.ellipse(P(ex,ey,rx,ry),fill=col+(255,))
+        d.ellipse(P(ex,ey+3,rx-11,ry-11),fill=(232,255,250,255))
+        if mood=='stars':
+            a0=(t-13.1)*4*sx
+            star=[((ex-ox+(46 if i%2==0 else 20)*math.cos(a0+i*math.pi/5))*S,(ey-oy+(46 if i%2==0 else 20)*math.sin(a0+i*math.pi/5))*S) for i in range(10)]
+            d.polygon(star,fill=(255,200,40,255))
+        elif mood=='dizzy':
+            pts=[((ex-ox+(a_*2.4)*math.cos(a_+(t-17.5)*11*sx))*S,(ey-oy+(a_*2.4)*math.sin(a_+(t-17.5)*11*sx))*S) for a_ in np.linspace(0,20,120)]
+            d.line(pts,fill=(8,30,36,255),width=9*S,joint='curve')
+        else:
+            cx_,cy_=ex+px,ey+py
+            d.ellipse(P(cx_,cy_,pr,pr),fill=(6,20,28,255))
+            d.ellipse(P(cx_-pr*.34,cy_-pr*.38,pr*.34,pr*.34),fill=(255,255,255,255))
+            d.ellipse(P(cx_+pr*.38,cy_+pr*.34,pr*.15,pr*.15),fill=(255,255,255,255))
+    mc=(170,255,230,255); mx,my=540,1650
+    if mood in ('wow','dizzy','cross'): d.ellipse(P(mx,my,17,20),outline=mc,width=9*S)
+    elif mood in ('stars','joy'): d.pieslice(P(mx,my-14,44,38),0,180,fill=mc)
+    elif mood=='side': d.line([(mx-ox-26)*S,(my-oy+6)*S,(mx-ox+26)*S,(my-oy-6)*S],fill=mc,width=10*S)
+    else: d.arc(P(mx,my-16,34,26),25,155,fill=mc,width=10*S)
+    lay.alpha_composite(im.resize((w,h),Image.LANCZOS),(ox,oy))
 def body(im,t,age,level,fast):
     ll,lr=lift('l',t),lift('r',t)
     im.paste(TORSO,(540-TORSO.width//2,1545),TORSO)
     d=ImageDraw.Draw(im,'RGBA')
     d.ellipse([505,1700,575,1770],fill=(6,14,22),outline=(150,230,225,200),width=4)
-    g_=12+10*level; d.ellipse([540-g_,1735-g_,540+g_,1735+g_],fill=(190,255,235,240))
+    g_=17; d.ellipse([540-g_,1735-g_,540+g_,1735+g_],fill=(190,255,235,240))
     for k,x,sx,v,col in (('r',850,700,lr,R),('l',230,380,ll,L)):
         cy=1622-110*v
         d.line([sx,1640,x,cy+20],fill=(24,48,66,255),width=120)
@@ -46,10 +90,10 @@ def body(im,t,age,level,fast):
         d.line([x+(95 if k=='r' else -95),cy+80,x+(112 if k=='r' else -112),2010-55*v],fill=col+(120,),width=8)
         if v>.05: put(im,BIG[k],x,cy,v*.35)
         im.paste(PAD[k],(int(x-PAD[k].width/2),int(cy-PAD[k].height/2)),PAD[k]); d=ImageDraw.Draw(im,'RGBA')
-    lay=Image.new('RGBA',(W,H)); head(lay,closure('l',t),closure('r',t),t,age,level,fast)
+    lay=Image.new('RGBA',(W,H)); head(lay,0,0,t,9,0,False,face=False); cute(lay,t)
     part=lay.crop((180,1180,900,H)); part=part.crop((0,0,720,1840-1180-60))
     sm=part.resize((int(720*.64),int(part.height*.64)),Image.LANCZOS)
-    im.paste(sm,(540-sm.width//2,int(1245-22*(ll+lr)/2)),sm)
+    im.paste(sm,(540-sm.width//2,1245),sm)
 HX={'r':850,'l':230}; COL={'r':R,'l':L}; HY=1400; TOP=HZ+55; PK=1.7; LOOK=4*B
 def at(k,u):
     sc=1/(1+PK*u); far=1/(1+PK); hx=HX[k]
@@ -107,10 +151,10 @@ exec(audio)
 rms=np.array([np.sqrt((au[int(i/FPS*SR):int((i+1.5)/FPS*SR)]**2).mean()) for i in range(600)])
 ENV=np.clip((rms-np.percentile(rms,10))/(np.percentile(rms,96)-np.percentile(rms,10)),0,1)
 if sys.argv[1]=='preview':
-    ts=[0.3,1*B,2*B,21*B,26*B]
+    ts=[0.3,4.7,7.7,11.0,13.5,15.4,18.0,19.3]
     sheet=Image.new('RGB',(W*len(ts),H))
     for j,x in enumerate(ts): sheet.paste(frame(x),(j*W,0))
-    sheet.resize((W*len(ts)//3,H//3)).save('ps.png'); sys.exit()
+    sheet.resize((W*len(ts)//3,H//3)).save('ps2.png'); sys.exit()
 p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r','30','-i','-','-i','shoulder.wav','-c:v','libx264','-preset','medium','-b:v','1600k','-maxrate','2600k','-bufsize','5000k','-pix_fmt','yuv420p','-c:a','aac','-b:a','128k','-movflags','+faststart','-shortest','tmp.mp4'],stdin=subprocess.PIPE)
 for i in range(600): p.stdin.write(frame(i/FPS).tobytes())
 p.stdin.close(); assert p.wait()==0
