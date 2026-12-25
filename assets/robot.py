@@ -3,7 +3,7 @@ import numpy as np, math
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 W,H=1080,1920; OY=1340; CH=H-OY; CX=540
 L=(0,214,255); R=(96,255,40); EYES=((392,1625),(688,1625))
-def build():
+def build(body=True):
     yy,xx=np.mgrid[OY:H,0:W].astype(np.float32)
     out=np.zeros((CH,W,4),np.float32)
     def paint(col,a):
@@ -20,7 +20,8 @@ def build():
         col+=rim*np.where((s<0)[...,None],np.array(L),np.array(R))*np.clip(np.abs(s)*1.5,0,1)[...,None]*.85
         return col
     # collar / shoulders
-    q,a=squircle(CX,2010,360,170,2.6); paint(glass(q,2.6,np.array([9,13,22])),a)
+    q,a=squircle(CX,2010,360,170,2.6)
+    if body: paint(glass(q,2.6,np.array([9,13,22])),a)
     # side discs
     for sgn,c in ((-1,L),(1,R)):
         d=np.hypot((xx-(CX+sgn*318))/.75,yy-1660); paint(np.array([14,20,32]),np.clip(78-d,0,1))
@@ -99,7 +100,9 @@ def build():
             for rad,al in ((38,35),(28,70),(19,255)): d0.ellipse([x1-rad,y1-rad,x1+rad,y1+rad],fill=c_+(al,))
             d0.ellipse([x1-9,y1-11,x1+3,y1+1],fill=(235,255,250,230))
         big=lay.resize((ww,hh),Image.BICUBIC) if sq else lay
-        img.paste(big,((W-ww)//2,int(top)),big)
+        if img.mode=='RGBA': img.alpha_composite(big,(max(0,(W-ww)//2),int(top)),(max(0,(ww-W)//2),0))
+        else: img.paste(big,((W-ww)//2,int(top)),big)
+        if not body: return
         tail=big.crop((0,hh-1,ww,hh)).resize((ww,max(1,H-int(top)-hh)))
         img.paste(tail,((W-ww)//2,int(top)+hh),tail)
     return draw
